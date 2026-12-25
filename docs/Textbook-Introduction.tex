@@ -1,0 +1,196 @@
+\documentclass[11pt,a4paper]{article}
+% Standalone source: compile twice with pdflatex.
+% Standard Computer Modern Type 1 maps also work in minimal TeX installations.
+\ifdefined\pdfmapfile
+\pdfmapfile{=cm.map}
+\pdfmapfile{+cmextra.map}
+\pdfmapfile{+latxfont.map}
+\pdfmapfile{+symbols.map}
+\fi
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,array}
+\usepackage[a4paper,top=24mm,bottom=25mm,left=25mm,right=25mm,headheight=15pt]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,enumitem,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\pgfplotsset{compat=1.18,every axis/.append style={font=\small,
+  tick label style={font=\footnotesize},label style={font=\small},
+  axis line style={black!60}, grid=major, grid style={black!10},
+  legend style={font=\small,draw=none},width=.86\linewidth,height=5.8cm}}
+\definecolor{ink}{HTML}{172C43}
+\definecolor{teal}{HTML}{137A80}
+\definecolor{ochre}{HTML}{B36C35}
+\definecolor{muted}{HTML}{536273}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,breaklinks=true]{hyperref}
+\usepackage{url}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus 1pt}
+\setlength{\textfloatsep}{11pt}
+\setlength{\intextsep}{11pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{16pt plus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 1pt}{4pt}
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{definition}
+\newtheorem{example}{Worked example}[section]
+\newtheorem{definition}{Definition}[section]
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\noindent\textcolor{teal}{\rule{\linewidth}{0.8pt}}%
+  \par\textbf{\color{ink}#1.}\ #2\par\noindent\textcolor{teal}{\rule{\linewidth}{0.5pt}}\par\smallskip}
+\raggedbottom
+\emergencystretch=2em
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[R]{\small\color{muted}\shorttitle}
+\fancyfoot[L]{\small\color{muted} Repository companion}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\newcommand{\shorttitle}{Fitted-flux Fokker--Planck}
+\hypersetup{pdftitle={Conservative evolution of probability densities},pdfauthor={Adam James Sheppard}}
+
+\begin{document}
+\thispagestyle{empty}
+\vspace*{10mm}
+{\color{teal}\rule{\linewidth}{2.2pt}}\par
+\vspace{8mm}
+{\large\textsc{\color{muted} Mathematical study notes}}\par
+\vspace{12mm}
+{\fontsize{31}{37}\selectfont\bfseries\color{ink} Conservative evolution of probability densities\par}
+\vspace{4mm}
+{\Large\color{muted} Finite-volume fluxes, implicit integration and direct classical propagation\par}
+\vspace{12mm}
+{\large Adam James Sheppard\par}
+{\small Repository companion \quad / \quad December 2026\par}
+\vspace{12mm}
+\begin{center}
+\color{ink}\Large
+\[
+\partial_t p=-\nabla\cdot(bp-D\nabla p),\qquad D=BB^{\mathsf T}/2.
+\]
+\end{center}
+\vspace{5mm}
+\noindent\textbf{\color{teal}Scope.} Introduces the Cartesian fitted-flux numerical formulation already represented by the repository and the mathematical properties that a classical probability-density solver should exhibit.
+\vfill
+{\small\color{muted}\textbf{Repository}\par
+\href{https://github.com/AdamJamesSheppard/FPE-DA-Revisited---Training-}{\texttt{GitHub repository}}\par
+\vspace{2mm}
+This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+\par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{From random trajectories to an evolving density}
+Let $X_t$ satisfy the It\^o stochastic differential equation
+\[
+ \dd X_t=b(X_t,t)\dd t+B(X_t,t)\dd W_t,
+\]
+where $W_t$ is standard Brownian motion and $a=BB\trans$. Assume sufficient regularity for existence of the process, integrability of the test quantities and a smooth density $p$. For a smooth compactly supported function $\varphi$, It\^o's formula gives
+\[
+\frac{\dd}{\dd t}\E[\varphi(X_t)]=
+\E\left[b\cdot\nabla\varphi+\tfrac12 a:\nabla^2\varphi\right].
+\]
+If the expectation is written as an integral against $p$ and integration by parts is justified, this identifies the forward equation
+\[
+\partial_t p=-\sum_i\partial_i(b_ip)+
+\tfrac12\sum_{i,j}\partial_i\partial_j(a_{ij}p).
+\]
+With constant $a$ define $D=a/2$, so the equation is $\partial_t p=-\nabla\cdot J$ with flux $J=bp-D\nabla p$. If $a$ depends on position, the diffusion contribution to the flux must instead differentiate $a_{ij}p$; neglecting that dependence changes the problem.
+
+On a bounded domain $\Omega$ with no-flux boundary $J\cdot n=0$, a sufficiently regular solution satisfies
+\[
+\frac{\dd}{\dd t}\int_\Omega p\,\dd x=-\int_{\partial\Omega}J\cdot n\,\dd S=0.
+\]
+The boundary models confinement, and truncating an unbounded physical domain can introduce bias. Positivity and conservation are essential for a probability density; a discretisation needs to address each separately.
+
+\section{The observation update}
+A forecast density $p_k^-$ is the conditional law immediately before an observation $y_k$. If $\ell_k(x)=p(y_k\mid X_k=x)$ is the likelihood, the posterior is
+\[
+ p_k^+(x)=\frac{\ell_k(x)p_k^-(x)}
+ {\int_\Omega\ell_k(s)p_k^-(s)\,\dd s}.
+\]
+The denominator must exist and be strictly positive. For a linear observation $y=Hx+\varepsilon$ with Gaussian noise of positive-definite covariance $R$, $\ell(x)\propto\exp[-(y-Hx)\trans R^{-1}(y-Hx)/2]$. The posterior need not be Gaussian; for nonlinear dynamics a density can gradually acquire multiple modes even from a unimodal initial condition.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={$x$},ylabel={Relative density / likelihood},xmin=-4,xmax=4,ymin=0,legend style={at={(.01,.99)},anchor=north west}]
+\addplot[teal,thick,domain=-4:4,samples=120]{.5*exp(-(x+1.6)^2/.8)+.5*exp(-(x-1.6)^2/.8)};\addlegendentry{Forecast (scaled)}
+\addplot[ochre,dashed,thick,domain=-4:4,samples=120]{exp(-(x-1.2)^2/1.7)};\addlegendentry{Likelihood (scaled)}
+\addplot[ink,thick,domain=-4:4,samples=120]{(.5*exp(-(x+1.6)^2/.8)+.5*exp(-(x-1.6)^2/.8))*exp(-(x-1.2)^2/1.7)};\addlegendentry{Product before normalisation}
+\end{axis}
+\end{tikzpicture}
+\caption{Analytic illustration of the likelihood reweighting a bimodal forecast. The curves are intentionally shown on a relative scale, before normalisation.}
+\end{figure}
+
+\section{Deriving the fitted face flux}
+Consider one spatial dimension, constant drift $b$ and positive diffusion coefficient $\nu$. Across a face interval of width $h$, assume locally constant flux $J=bp-\nu p'$. Solving $p'-(b/\nu)p=-J/\nu$ gives, for $b\ne0$,
+\[
+p_R=e^w p_L-\frac Jb(e^w-1),\quad w=bh/\nu.
+\]
+Rearranging and taking the continuous limit for $b=0$ yields
+\[
+J=\frac{\nu}{h}\{B(-w)p_L-B(w)p_R\},\qquad
+B(w)=\frac{w}{e^w-1},\quad B(0)=1.
+\]
+The Bernoulli function is positive for real $w$, because numerator and denominator have the same sign. Its expansion near zero is $B(w)=1-w/2+w^2/12+O(w^4)$. Stable numerical evaluation near zero uses the continuous limit or an appropriate series. This fitted-difference flux belongs to the classical family studied by Chang and Cooper \cite{cc}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={Cell P\'eclet number $w=bh/\nu$},ylabel={$B(w)$},xmin=-5,xmax=5,ymin=0,legend pos=north east]
+\addplot[teal,thick,domain=-5:-.015,samples=70]{x/(exp(x)-1)};
+\addplot[teal,thick,domain=.015:5,samples=70]{x/(exp(x)-1)};
+\addplot[only marks,mark=*,ink] coordinates {(0,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Bernoulli weighting. It continuously connects diffusion-dominated and drift-dominated face approximations.}
+\end{figure}
+
+\section{The finite-volume system}
+For a uniform mesh, with cell averages $p_i$, the divergence is approximated by
+\[
+\dot p_i=-\frac{J_{i+1/2}-J_{i-1/2}}h.
+\]
+Internal fluxes cancel pairwise when multiplied by $h$ and summed. Setting external face fluxes to zero gives discrete conservation. On the Cartesian mesh with diagonal diffusion, the same construction is applied in each coordinate direction. Code that stores noise variance $\sigma_i^2$ needs the factor $1/2$ in the physical diffusion coefficient.
+
+For the idealised fitted-flux system $\dot p=Ap$, off-diagonal coefficients are nonnegative and column sums are zero (uniform cell volumes). Hence $A$ is a finite-state forward generator up to the density-to-mass scaling. To see positivity, choose $\gamma\ge\max_i(-A_{ii})$ and use
+\[
+e^{tA}=e^{-\gamma t}\sum_{k=0}^\infty\frac{t^k(A+\gamma I)^k}{k!}.
+\]
+Every term is entrywise nonnegative, and $\ind\trans e^{tA}=\ind\trans$ follows from the column-sum identity. This establishes the property in exact arithmetic for this class of matrices.
+
+Backward Euler uses $(I-h_t A)p^{n+1}=p^n$. The resolvent has the representation
+\[
+(I-h_t A)^{-1}=\int_0^\infty e^{-s}e^{s h_t A}\,\dd s,
+\]
+for $h_t>0$. It therefore preserves nonnegativity and total mass for the generator just described; actual iterative solver tolerances and implementation details still need checking.
+
+\section{Choosing a direct classical solver}
+For a time-independent spatial operator the density propagation is $p(t+h_t)=e^{h_t A}p(t)$. Sparse exponential actions can evaluate this without forming the dense exponential matrix \cite{exp}. For time-dependent drift the chronological evolution operator is generally not a single exponential of the integrated matrix; time stepping or time-ordered approximations are required.
+
+Backward Euler is robust but first-order in time. Higher-order implicit methods, exponential action, and conservative high-order DG discretisations deserve comparison on the same physical equation, boundary conditions, mass and accuracy criteria. A method is better only relative to demonstrated accuracy, cost and relevant constraints, including positivity.
+
+\section{Repository interpretation}
+The existing code represents a Cartesian fitted-flux classical scheme with implicit sparse solution. The earlier update was documentation-only; no solver implementation or trained model was changed. This chapter adds the flux derivation, proof of the generator conditions and a framework for judging alternatives. It does not certify the actual implementation or claim a new benchmark. Verification should include exact solutions such as the Ornstein--Uhlenbeck process, spatial and time refinement, no-flux mass balance, negativity checks and computational cost.
+
+\begin{thebibliography}{99}
+\bibitem{cc} J. S. Chang and G. Cooper (1970). A practical difference scheme for Fokker--Planck equations. \emph{Journal of Computational Physics}, 6, 1--16. \href{https://doi.org/10.1016/0021-9991(70)90001-X}{DOI: 10.1016/0021-9991(70)90001-X.}
+\bibitem{liu} C. Liu, J. Hu, W. T. Taitano and X. Zhang (2025). An optimization-based positivity-preserving limiter in semi-implicit discontinuous Galerkin schemes solving Fokker--Planck equations. \emph{Computers \& Mathematics with Applications}, 192, 54--71. \href{https://doi.org/10.1016/j.camwa.2025.05.008}{DOI: 10.1016/j.camwa.2025.05.008.}
+\bibitem{exp} SciPy documentation. \emph{Exponential action on a vector or matrix}. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.expm_multiply.html}.
+\end{thebibliography}
+\end{document}
